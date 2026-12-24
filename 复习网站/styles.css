@@ -496,6 +496,26 @@ a {
   line-height: 1.9;
 }
 
+.hero-disclaimer {
+  max-width: 660px;
+  margin: 18px 0 0;
+  padding: 11px 13px;
+  border-left: 3px solid rgba(243, 201, 134, 0.78);
+  border-radius: 0 10px 10px 0;
+  color: #d8e5e2;
+  background: rgba(255, 255, 255, 0.065);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.hero-disclaimer strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #f3c986;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
