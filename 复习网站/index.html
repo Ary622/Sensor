@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="《传感与测控技术》小题分章节复习网站：知识点、对应例题、随机自测与错题回顾。">
+  <meta name="theme-color" id="themeColorMeta" content="#f6f3ea">
+  <title>小题冲刺｜传感与测控技术</title>
+  <script>
+    (() => {
+      try {
+        const savedTheme = localStorage.getItem("sensor-review-theme");
+        const useDark = savedTheme
+          ? savedTheme === "dark"
+          : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = useDark ? "dark" : "light";
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">跳到正文</a>
+
+  <aside class="sidebar" aria-label="主导航">
+    <a class="brand" href="#chapters" data-route="chapters" aria-label="返回章节首页">
+      <span class="brand-mark">感</span>
+      <span>
+        <strong>小题冲刺</strong>
+        <small>传感与测控技术</small>
+      </span>
+    </a>
+
+    <nav class="primary-nav" aria-label="复习工具">
+      <button class="nav-item is-active" data-route="chapters">
+        <span class="nav-icon">章</span>
+        <span>章节复习</span>
+      </button>
+      <button class="nav-item" data-route="quiz">
+        <span class="nav-icon">测</span>
+        <span>自测与选题</span>
+      </button>
+      <button class="nav-item" data-route="mistakes">
+        <span class="nav-icon">错</span>
+        <span>错题回顾</span>
+        <span class="nav-count" id="mistakeBadge">0</span>
+      </button>
+      <button class="nav-item" data-route="cram">
+        <span class="nav-icon">记</span>
+        <span>考前速记</span>
+      </button>
+      <button class="nav-item" id="navAiButton">
+        <span class="nav-icon">问</span>
+        <span>AI 助教</span>
+        <span class="nav-ai-dot" aria-hidden="true"></span>
+      </button>
+    </nav>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">六章直达</div>
+      <div id="chapterShortcuts" class="chapter-shortcuts"></div>
+    </div>
+
+    <div class="source-card">
+      <span class="source-kicker">资料口径</span>
+      <p>40 道原题来自工作区合并题库，另配 100 道 AI 单选题和 30 道 AI 判断题。</p>
+      <button id="openSources" class="text-button">查看资料依据</button>
+    </div>
+
+    <button class="theme-toggle" id="themeToggle" aria-label="切换夜间模式" aria-pressed="false">
+      <span class="theme-toggle-icon" aria-hidden="true">☾</span>
+      <span class="theme-toggle-copy">
+        <strong id="themeToggleLabel">夜间模式</strong>
+        <small>降低页面亮度</small>
+      </span>
+      <span class="theme-switch" aria-hidden="true"><i></i></span>
+    </button>
+  </aside>
+
+  <header class="mobile-header">
+    <button id="mobileMenuButton" class="mobile-menu-button" aria-label="打开导航" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <a class="mobile-brand" href="#chapters" data-route="chapters">
+      <span class="brand-mark">感</span>
+      <strong>小题冲刺</strong>
+    </a>
+    <span class="mobile-progress" id="mobileProgress">0%</span>
+    <button class="mobile-theme-button" id="mobileThemeToggle" aria-label="切换夜间模式" aria-pressed="false">☾</button>
+  </header>
+
+  <main id="mainContent" class="main-content">
+    <section id="chaptersView" class="view is-visible" aria-labelledby="homeTitle">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="pulse"></span> 六章 · 三阶段 · 40 道对应例题</div>
+          <h1 id="homeTitle">把小题考点，<br><em>连成一张复习地图。</em></h1>
+          <p class="hero-lead">先认规律，再辨模型，最后会做信号分析。每一章都配了来自工作区题库、真题和课件的对应例题。</p>
+          <div class="hero-actions">
+            <button class="button button-primary" id="startReview">从第 1 章开始 <span>→</span></button>
+            <button class="button button-ghost" data-route="quiz">直接随机自测</button>
+          </div>
+        </div>
+        <div class="hero-visual" aria-label="复习进度概览">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="progress-dial" id="homeProgressDial" style="--progress:0">
+            <div class="dial-inner">
+              <span class="dial-number" id="homeProgress">0%</span>
+              <span class="dial-label">总体掌握</span>
+            </div>
+          </div>
+          <div class="floating-tag tag-a"><b>40</b><span>对应例题</span></div>
+          <div class="floating-tag tag-b"><b>6</b><span>课程章节</span></div>
+          <div class="floating-tag tag-c"><b>20</b><span>速记卡片</span></div>
+        </div>
+      </div>
+
+      <section class="section-block" aria-labelledby="stagesTitle">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">学习路径</span>
+            <h2 id="stagesTitle">三个阶段，层层递进</h2>
+          </div>
+          <p>建议先按阶段完成第一次通读，再用自测定位薄弱点。</p>
+        </div>
+        <div id="stageTrack" class="stage-track"></div>
+      </section>
+
+      <section class="section-block" aria-labelledby="chapterCardsTitle">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">章节总览</span>
+            <h2 id="chapterCardsTitle">每一章，先抓最容易被出成小题的结论</h2>
+          </div>
+          <div class="legend"><span><i class="dot dot-read"></i>已读</span><span><i class="dot dot-master"></i>已掌握</span></div>
+        </div>
+        <div id="chapterCards" class="chapter-grid"></div>
+      </section>
+
+      <section class="practice-strip" aria-labelledby="practiceTitle">
+        <div>
+          <span class="section-kicker section-kicker-light">15 分钟诊断</span>
+          <h2 id="practiceTitle">别急着背第二遍，先测一轮。</h2>
+          <p>随机抽取 10 题，答完即时显示解析；答错的题会自动收进错题本。</p>
+        </div>
+        <div class="practice-actions">
+          <button class="button button-light" id="quickQuiz">抽 10 题开始</button>
+          <button class="button button-line-light" data-route="quiz">自定义题量</button>
+        </div>
+      </section>
+    </section>
+
+    <section id="chapterView" class="view" aria-labelledby="chapterViewTitle"></section>
+    <section id="quizView" class="view" aria-labelledby="quizViewTitle"></section>
+    <section id="mistakesView" class="view" aria-labelledby="mistakesViewTitle"></section>
+    <section id="cramView" class="view" aria-labelledby="cramViewTitle"></section>
+  </main>
+
+  <button class="mobile-nav-toggle" id="mobileToolsButton" aria-label="打开复习工具">工具</button>
+
+  <button class="chat-launcher" id="chatOpenButton" aria-controls="aiPanel" aria-expanded="false">
+    <span class="chat-launcher-mark">AI</span>
+    <span>问助教</span>
+  </button>
+
+  <aside class="ai-panel" id="aiPanel" aria-label="AI 助教对话" aria-hidden="true" inert>
+    <header class="ai-panel-header">
+      <div class="ai-panel-identity">
+        <span class="ai-panel-mark">AI</span>
+        <div>
+          <strong>AI 助教</strong>
+          <small><i id="aiStatusDot"></i><span id="aiConnectionStatus">尚未配置模型</span></small>
+        </div>
+      </div>
+      <div class="ai-header-actions">
+        <button id="aiNewChatButton" aria-label="开始新对话" title="新对话">＋</button>
+        <button id="aiSettingsButton" aria-label="模型设置" title="模型设置">⚙</button>
+        <button id="aiCloseButton" aria-label="收起 AI 助教" title="收起侧栏">×</button>
+      </div>
+    </header>
+
+    <section class="ai-settings" id="aiSettings" hidden aria-labelledby="aiSettingsTitle">
+      <div class="ai-settings-heading">
+        <div>
+          <span>连接配置</span>
+          <h2 id="aiSettingsTitle">填入模型 API</h2>
+        </div>
+        <button id="aiSettingsDoneButton" class="ai-mini-button">收起</button>
+      </div>
+      <div class="ai-preset-row">
+        <span>快速填入</span>
+        <button data-llm-preset="openai">OpenAI</button>
+        <button data-llm-preset="deepseek">DeepSeek</button>
+        <button data-llm-preset="qwen">通义千问</button>
+      </div>
+      <label class="ai-field">
+        <span>API 地址</span>
+        <input id="llmEndpoint" type="url" spellcheck="false" placeholder="https://api.openai.com/v1/chat/completions">
+        <small>兼容 OpenAI Chat Completions；可填完整地址或 `/v1` 基址。</small>
+      </label>
+      <label class="ai-field">
+        <span>API Key</span>
+        <div class="ai-secret-input">
+          <input id="llmApiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="sk-...">
+          <button id="toggleApiKeyVisibility" type="button" aria-label="显示 API Key">显示</button>
+        </div>
+      </label>
+      <label class="ai-field">
+        <span>模型名称</span>
+        <input id="llmModel" type="text" spellcheck="false" placeholder="gpt-4o-mini">
+      </label>
+      <div class="ai-settings-actions">
+        <button id="saveLlmSettings" class="ai-primary-button">保存设置</button>
+        <button id="clearLlmSettings" class="ai-secondary-button">清除配置</button>
+      </div>
+      <p class="ai-security-note">API Key 仅保存在当前浏览器的 localStorage，并由浏览器直接请求你填写的服务。公共电脑请勿保存；部分服务还需要允许浏览器跨域（CORS）。</p>
+    </section>
+
+    <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
+
+    <div class="ai-context" id="aiContextTray" hidden>
+      <div class="ai-context-head">
+        <span>已引用划线内容</span>
+        <button id="removeAiContext" aria-label="移除划线内容">×</button>
+      </div>
+      <p id="aiContextText"></p>
+    </div>
+
+    <form class="ai-composer" id="aiComposerForm">
+      <textarea id="aiInput" rows="2" maxlength="6000" placeholder="针对划线内容提问，或直接输入问题…"></textarea>
+      <div class="ai-composer-footer">
+        <span>Enter 发送 · Shift + Enter 换行</span>
+        <button id="aiSendButton" type="submit" aria-label="发送问题">发送</button>
+      </div>
+    </form>
+    <p class="ai-panel-footnote">回答由你配置的大模型生成，请结合课件与复核报告判断。</p>
+  </aside>
+
+  <button class="selection-ask" id="selectionAskButton" hidden>问 AI</button>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
+      <div id="modalBody"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <span>《传感与测控技术》小题复习 · 本地离线可用</span>
+    <button id="resetProgress" class="footer-button">重置学习记录</button>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="ai-extra.js"></script>
+  <script src="ai-extra-choice-1.js"></script>
+  <script src="ai-extra-choice-2.js"></script>
+  <script src="ai-extra-choice-3.js"></script>
+  <script src="ai-extra-judge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

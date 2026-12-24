@@ -1,0 +1,7 @@
+# Only publish the static website and deployment files.
+/*
+!/.gitignore
+!/README.md
+!/.github/
+!/复习网站/
+
