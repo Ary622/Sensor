@@ -1969,17 +1969,26 @@ function closeModal() {
 }
 
 function openSourcesModal() {
+  const canOpenLocalSources = window.location.protocol === "file:";
   openModal(`
     <span class="section-kicker">可追溯</span>
     <h2 id="modalTitle">资料依据</h2>
-    <p>知识点按六章课件重排；题目、选项、解析与原图来自工作区已有资料。点击可在浏览器中打开对应文件。</p>
+    <p>知识点按六章课件重排；题目、选项、解析与原图来自工作区已有资料。${canOpenLocalSources
+      ? "点击可在浏览器中打开对应文件。"
+      : "线上版本仅公开复习网站，原始课件与文档保存在本地工作区，不随网站发布。"}</p>
     <div class="source-list">
-      ${SOURCE_DOCS.map(source => `
+      ${SOURCE_DOCS.map(source => canOpenLocalSources ? `
         <a class="source-link" href="${source.href}" target="_blank" rel="noreferrer">
           <span class="source-type">${source.type}</span>
           <span><strong>${source.title}</strong><small>${source.note}</small></span>
           <span>↗</span>
         </a>
+      ` : `
+        <div class="source-link">
+          <span class="source-type">${source.type}</span>
+          <span><strong>${source.title}</strong><small>${source.note}</small></span>
+          <span>本地</span>
+        </div>
       `).join("")}
     </div>
   `);
