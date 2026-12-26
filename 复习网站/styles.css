@@ -1130,6 +1130,34 @@ a {
   gap: 8px;
 }
 
+.chapter-quiz-control {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 7px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #f8f6ef;
+}
+
+.chapter-quiz-control .chapter-quiz-label {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.chapter-quiz-control .chapter-quiz-select {
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 11px;
+}
+
+.chapter-quiz-control .small-button {
+  background: var(--card);
+  white-space: nowrap;
+}
+
 .small-button {
   min-height: 38px;
   padding: 8px 12px;
@@ -3722,7 +3750,8 @@ html[data-theme="dark"] .question-pick-card {
   background: #19292b;
 }
 
-html[data-theme="dark"] .picker-toolbar {
+html[data-theme="dark"] .picker-toolbar,
+html[data-theme="dark"] .chapter-quiz-control {
   background: #182829;
 }
 

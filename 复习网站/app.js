@@ -3,6 +3,11 @@ const THEME_KEY = "sensor-review-theme";
 const LLM_CONFIG_KEY = "sensor-review-llm-config-v1";
 const CHAT_HISTORY_KEY = "sensor-review-chat-v1";
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
+const QUIZ_SOURCE_OPTIONS = [
+  { id: "all", label: "全部题目" },
+  { id: "bank", label: "题库原题" },
+  { id: "ai", label: "AI 拓展题" }
+];
 
 const defaultState = {
   route: "chapters",
@@ -12,6 +17,7 @@ const defaultState = {
   mistakes: [],
   quizChapter: "all",
   quizSource: "all",
+  chapterQuizSource: "all",
   quizCount: 10,
   quizMode: "random",
   selectedQuestions: []
@@ -47,8 +53,12 @@ function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     const loaded = { ...defaultState, ...(saved || {}) };
-    if (!["all", "bank", "ai"].includes(loaded.quizSource)) {
+    const validSources = QUIZ_SOURCE_OPTIONS.map(source => source.id);
+    if (!validSources.includes(loaded.quizSource)) {
       loaded.quizSource = defaultState.quizSource;
+    }
+    if (!validSources.includes(loaded.chapterQuizSource)) {
+      loaded.chapterQuizSource = defaultState.chapterQuizSource;
     }
     return loaded;
   } catch (error) {
@@ -940,6 +950,17 @@ function renderChapter(chapterId) {
   const list = chapterQuestions(chapter.id);
   const aiExtra = aiExtraByChapter[chapter.id] || [];
   const gradeable = gradeableQuestions(chapter.id);
+  const chapterQuizSource = QUIZ_SOURCE_OPTIONS.some(
+    source => source.id === state.chapterQuizSource
+  )
+    ? state.chapterQuizSource
+    : "all";
+  const chapterSourceCounts = Object.fromEntries(
+    QUIZ_SOURCE_OPTIONS.map(source => [
+      source.id,
+      getQuizPool(chapter.id, null, source.id).length
+    ])
+  );
   const mastered = masteredCount(chapter.id);
   const progress = chapterProgress(chapter.id);
   const isRead = state.read.includes(chapter.id);
@@ -991,7 +1012,17 @@ function renderChapter(chapterId) {
         </div>
         <div class="chapter-tools">
           <button class="small-button ${isRead ? "is-done" : ""}" id="toggleRead">${isRead ? "✓ 已读本章" : "标记为已读"}</button>
-          <button class="small-button" id="practiceChapter">本章随机自测</button>
+          <div class="chapter-quiz-control">
+            <label class="field-label chapter-quiz-label" for="chapterQuizSource">本章随机自测来源</label>
+            <select class="select-input chapter-quiz-select" id="chapterQuizSource">
+              ${QUIZ_SOURCE_OPTIONS.map(source => `
+                <option value="${source.id}" ${chapterQuizSource === source.id ? "selected" : ""}>
+                  ${source.label} · ${chapterSourceCounts[source.id]} 题
+                </option>
+              `).join("")}
+            </select>
+            <button class="small-button" id="practiceChapter">开始自测</button>
+          </div>
           <button class="small-button" id="printChapter">打印 / 存为 PDF</button>
           ${isMastered ? `<button class="small-button is-done" disabled>✓ 本章已全部掌握</button>` : ""}
         </div>
@@ -1073,8 +1104,24 @@ function bindChapterEvents(chapter) {
     renderChapter(chapter.id);
   });
 
+  document.getElementById("chapterQuizSource")?.addEventListener("change", event => {
+    const source = event.currentTarget.value;
+    if (!QUIZ_SOURCE_OPTIONS.some(option => option.id === source)) return;
+    state.chapterQuizSource = source;
+    saveState();
+  });
+
   document.getElementById("practiceChapter")?.addEventListener("click", () => {
-    const ids = gradeableQuestions(chapter.id).map(question => question.id);
+    const source = QUIZ_SOURCE_OPTIONS.some(
+      option => option.id === state.chapterQuizSource
+    )
+      ? state.chapterQuizSource
+      : "all";
+    const ids = getQuizPool(chapter.id, null, source).map(question => question.id);
+    if (!ids.length) {
+      showToast("当前来源没有可抽取的题目");
+      return;
+    }
     startQuiz(ids, null, { origin: createQuizOrigin(document.getElementById("practiceChapter")) });
     navigate("quiz");
     renderQuiz();
@@ -1306,13 +1353,8 @@ function renderQuiz() {
   }
 
   const isManual = state.quizMode === "manual";
-  const sourceOptions = [
-    { id: "all", label: "全部题目" },
-    { id: "bank", label: "题库原题" },
-    { id: "ai", label: "AI 拓展题" }
-  ];
   const sourceCounts = Object.fromEntries(
-    sourceOptions.map(source => [
+    QUIZ_SOURCE_OPTIONS.map(source => [
       source.id,
       getQuizPool(state.quizChapter, null, source.id).length
     ])
@@ -1349,7 +1391,7 @@ function renderQuiz() {
         </select>
         <span class="field-label" id="quizSourceLabel">题目来源</span>
         <div class="choice-pills" id="quizSourcePills" role="group" aria-labelledby="quizSourceLabel">
-          ${sourceOptions.map(source => `
+          ${QUIZ_SOURCE_OPTIONS.map(source => `
             <button class="choice-pill ${state.quizSource === source.id ? "is-selected" : ""}" data-quiz-source="${source.id}" aria-pressed="${state.quizSource === source.id}">
               ${source.label} · ${sourceCounts[source.id]}
             </button>
