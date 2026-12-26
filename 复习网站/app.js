@@ -11,6 +11,7 @@ const defaultState = {
   mastered: [],
   mistakes: [],
   quizChapter: "all",
+  quizSource: "all",
   quizCount: 10,
   quizMode: "random",
   selectedQuestions: []
@@ -45,7 +46,11 @@ const AI_EXTRA_TYPE_LABELS = {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return { ...defaultState, ...(saved || {}) };
+    const loaded = { ...defaultState, ...(saved || {}) };
+    if (!["all", "bank", "ai"].includes(loaded.quizSource)) {
+      loaded.quizSource = defaultState.quizSource;
+    }
+    return loaded;
   } catch (error) {
     return { ...defaultState };
   }
@@ -1078,10 +1083,18 @@ function bindChapterEvents(chapter) {
   document.getElementById("printChapter")?.addEventListener("click", () => window.print());
 }
 
-function getQuizPool(chapter = "all", sourceIds = null) {
+function matchesQuizSource(question, source = "all") {
+  if (source === "bank") return !isAiQuestion(question);
+  if (source === "ai") return isAiQuestion(question);
+  return true;
+}
+
+function getQuizPool(chapter = "all", sourceIds = null, source = "all") {
   let pool = sourceIds ? sourceIds.map(id => questionById[id]).filter(Boolean) : allQuestions;
   if (chapter !== "all") pool = pool.filter(question => question.chapter === chapter);
-  return pool.filter(isGradeableQuestion);
+  return pool
+    .filter(question => matchesQuizSource(question, source))
+    .filter(isGradeableQuestion);
 }
 
 function shuffle(items) {
@@ -1226,14 +1239,15 @@ function startQuiz(ids = null, count = null, options = {}) {
   };
 }
 
-function renderQuestionPicker(chapterFilter, selectedIds) {
+function renderQuestionPicker(chapterFilter, sourceFilter, selectedIds) {
   const selected = new Set(selectedIds);
   const visibleChapters = CHAPTERS.filter(
     chapter => chapterFilter === "all" || chapter.id === chapterFilter
   );
 
   return visibleChapters.map(chapter => {
-    const list = quizQuestionsForChapter(chapter.id);
+    const list = quizQuestionsForChapter(chapter.id)
+      .filter(question => matchesQuizSource(question, sourceFilter));
     if (!list.length) return "";
     return `
       <section class="picker-group">
@@ -1241,7 +1255,7 @@ function renderQuestionPicker(chapterFilter, selectedIds) {
           <span>${chapter.number}</span>
           <div>
             <strong>第 ${Number(chapter.number)} 章 · ${chapter.title}</strong>
-            <small>${list.length} 道题目，其中 ${gradeableQuestions(chapter.id).length} 道可自测</small>
+            <small>${list.length} 道题目，其中 ${list.filter(isGradeableQuestion).length} 道可自测</small>
           </div>
         </div>
         <div class="picker-grid">
@@ -1292,6 +1306,17 @@ function renderQuiz() {
   }
 
   const isManual = state.quizMode === "manual";
+  const sourceOptions = [
+    { id: "all", label: "全部题目" },
+    { id: "bank", label: "题库原题" },
+    { id: "ai", label: "AI 拓展题" }
+  ];
+  const sourceCounts = Object.fromEntries(
+    sourceOptions.map(source => [
+      source.id,
+      getQuizPool(state.quizChapter, null, source.id).length
+    ])
+  );
   const selectedIds = [...new Set(state.selectedQuestions)].filter(
     id => isGradeableQuestion(questionById[id])
   );
@@ -1305,13 +1330,13 @@ function renderQuiz() {
       <div>
         <span class="section-kicker">主动回忆</span>
         <h1 id="quizViewTitle">自测与选题</h1>
-        <p>题库包含工作区原题与带“AI 生成”水印的拓展题。支持随机抽题或按题号勾选；每轮选项顺序都会重新打乱，选定答案后即时判分，答错自动加入错题本。</p>
+        <p>题库包含工作区原题与带“AI 生成”水印的拓展题。可按章节和题目来源筛选后随机抽题，或逐题勾选混合自测；每轮选项顺序都会重新打乱，选定答案后即时判分，答错自动加入错题本。</p>
       </div>
     </header>
     <div class="quiz-card">
       <section class="quiz-setup">
         <h2>设置这一轮</h2>
-        <p>先决定随机抽题还是自选题号，再限定章节范围。</p>
+        <p>先决定随机抽题还是自选题号，再限定章节与题目来源。</p>
         <span class="field-label">出题方式</span>
         <div class="choice-pills" id="quizModePills">
           <button class="choice-pill ${!isManual ? "is-selected" : ""}" data-quiz-mode="random">随机抽题</button>
@@ -1322,6 +1347,14 @@ function renderQuiz() {
           <option value="all">全部章节混合</option>
           ${CHAPTERS.map(chapter => `<option value="${chapter.id}" ${state.quizChapter === chapter.id ? "selected" : ""}>第 ${Number(chapter.number)} 章 · ${chapter.title}</option>`).join("")}
         </select>
+        <span class="field-label" id="quizSourceLabel">题目来源</span>
+        <div class="choice-pills" id="quizSourcePills" role="group" aria-labelledby="quizSourceLabel">
+          ${sourceOptions.map(source => `
+            <button class="choice-pill ${state.quizSource === source.id ? "is-selected" : ""}" data-quiz-source="${source.id}" aria-pressed="${state.quizSource === source.id}">
+              ${source.label} · ${sourceCounts[source.id]}
+            </button>
+          `).join("")}
+        </div>
         ${!isManual ? `
           <span class="field-label">题量</span>
           <div class="choice-pills" id="quizCountPills">
@@ -1339,9 +1372,9 @@ function renderQuiz() {
             </div>
           </div>
           <div class="question-picker">
-            ${renderQuestionPicker(state.quizChapter, selectedIds)}
+            ${renderQuestionPicker(state.quizChapter, state.quizSource, selectedIds)}
           </div>
-          <p class="picker-footnote">“原题”来自工作区题库，“AI 生成”为本地新增的单选题或判断题。第 30 题按现有题面无正确项，不参与自动计分。</p>
+          <p class="picker-footnote">切换题目来源不会清空已勾选题目，可先选原题，再切到“AI 拓展题”继续勾选后一起练习。第 30 题按现有题面无正确项，不参与自动计分。</p>
         `}
         <div class="quiz-start-row">
           <button class="button button-primary" id="startCustomQuiz">${isManual ? "练习已选题目" : "开始随机自测"} <span>→</span></button>
@@ -1350,7 +1383,7 @@ function renderQuiz() {
       </section>
       <aside class="quiz-side">
         <div class="stat-card"><span>已掌握（原题 + AI）</span><strong>${masteredCount()} / ${gradeableQuestions().length}</strong></div>
-        <div class="quiz-tip"><b>怎么选</b>想系统检查用“随机抽题”；想集中练某几道，切到“自选题目”后按题号勾选。AI 单选题从 No.101 开始，判断题从 No.201 开始。</div>
+        <div class="quiz-tip"><b>怎么选</b>“题目来源”可单独练题库原题或 AI 拓展题；随机抽题按当前章节与来源出题，自选题目时切换来源仍会保留跨来源的勾选。AI 单选题从 No.101 开始，判断题从 No.201 开始。</div>
         <div class="quiz-tip"><b>复核口径</b>第 18 题已更正为 D，第 19 题为 C，第 33 题为 C；第 30 题题面有误，随机自测默认跳过。</div>
       </aside>
     </div>
@@ -1368,7 +1401,14 @@ function renderQuiz() {
   select.addEventListener("change", () => {
     state.quizChapter = select.value;
     saveState();
-    if (isManual) renderQuiz();
+    renderQuiz();
+  });
+  document.querySelectorAll("[data-quiz-source]").forEach(button => {
+    button.addEventListener("click", () => {
+      state.quizSource = button.dataset.quizSource;
+      saveState();
+      renderQuiz();
+    });
   });
   document.querySelectorAll(".choice-pill[data-count]").forEach(button => {
     button.addEventListener("click", () => {
@@ -1404,11 +1444,15 @@ function renderQuiz() {
     });
 
     document.getElementById("selectVisibleQuestions")?.addEventListener("click", () => {
-      const visibleIds = getQuizPool(state.quizChapter).map(question => question.id);
+      const visibleIds = getQuizPool(
+        state.quizChapter,
+        null,
+        state.quizSource
+      ).map(question => question.id);
       state.selectedQuestions = [...new Set([...state.selectedQuestions, ...visibleIds])];
       saveState();
       updatePickerUi();
-      showToast(`已选中本范围的 ${visibleIds.length} 道可判题`);
+      showToast(`已选中当前章节与来源的 ${visibleIds.length} 道可判题`);
     });
 
     document.getElementById("clearSelectedQuestions")?.addEventListener("click", () => {
@@ -1429,7 +1473,7 @@ function renderQuiz() {
       }
       startQuiz(ids, null, { shuffle: false, origin });
     } else {
-      const pool = getQuizPool(state.quizChapter);
+      const pool = getQuizPool(state.quizChapter, null, state.quizSource);
       startQuiz(pool.map(question => question.id), state.quizCount === "all" ? null : state.quizCount, { origin });
     }
     if (quizSession) renderQuizPlayer();
